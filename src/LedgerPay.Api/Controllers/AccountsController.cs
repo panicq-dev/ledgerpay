@@ -5,11 +5,10 @@ namespace LedgerPay.Api.Controllers;
 
 [ApiController]
 [Route("accounts")]
-[Produces("application/json")]
 public class AccountsController(AccountService accounts) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType<AccountResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<AccountResponse>> Create(CreateAccountRequest request, CancellationToken cancellationToken)
@@ -22,7 +21,7 @@ public class AccountsController(AccountService accounts) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<AccountResponse>> Find(Guid id, CancellationToken cancellationToken)
     {
@@ -32,7 +31,7 @@ public class AccountsController(AccountService accounts) : ControllerBase
     }
 
     [HttpGet("{id:guid}/balance")]
-    [ProducesResponseType<BalanceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<BalanceResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<BalanceResponse>> GetBalance(Guid id, CancellationToken cancellationToken)
     {
