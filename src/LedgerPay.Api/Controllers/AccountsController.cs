@@ -31,6 +31,16 @@ public class AccountsController(AccountService accounts) : ControllerBase
         return account is null ? AccountNotFound(id) : account;
     }
 
+    [HttpGet("{id:guid}/balance")]
+    [ProducesResponseType<BalanceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<BalanceResponse>> GetBalance(Guid id, CancellationToken cancellationToken)
+    {
+        var balance = await accounts.GetBalanceAsync(id, cancellationToken);
+
+        return balance is null ? AccountNotFound(id) : balance;
+    }
+
     private ObjectResult AccountNotFound(Guid id) =>
         Problem(statusCode: StatusCodes.Status404NotFound, detail: $"Account '{id}' was not found.");
 }

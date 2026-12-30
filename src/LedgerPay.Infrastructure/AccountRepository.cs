@@ -29,4 +29,12 @@ public class AccountRepository(LedgerPayDbContext db) : IAccountRepository
 
     public Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Accounts.AsNoTracking().SingleOrDefaultAsync(account => account.Id == id, cancellationToken);
+
+    public Task<decimal?> GetBalanceAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Accounts
+            .Where(account => account.Id == id)
+            .Select(account => (decimal?)db.LedgerEntries
+                .Where(entry => entry.AccountId == account.Id)
+                .Sum(entry => entry.Type == EntryType.Credit ? entry.Amount : -entry.Amount))
+            .SingleOrDefaultAsync(cancellationToken);
 }
