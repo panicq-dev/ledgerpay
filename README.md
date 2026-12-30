@@ -37,10 +37,11 @@ Errors use the [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) format.
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and a PostgreSQL server.
 
-1. Restore the local tools:
+1. Restore the local tools and build the solution:
 
    ```shell
    dotnet tool restore
+   dotnet build
    ```
 
 2. Store your connection string with user secrets, so the password stays out of the repository:
