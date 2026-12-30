@@ -9,8 +9,20 @@ var connectionString = builder.Configuration.GetConnectionString("LedgerPay")
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Turn unhandled exceptions and empty error responses into ProblemDetails.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.MapControllers();
 
