@@ -2,7 +2,7 @@
 
 A small Pix-style payment back end built with C# and .NET 10 around a ledger: account balances are never stored, they are always calculated from debit and credit entries.
 
-> **Status:** the foundation is in place (accounts, ledger entries and balances). Transfers are the next step, so no endpoint creates ledger entries yet and accounts created through the API have a balance of zero.
+> **Status:** the foundation is in place (accounts, ledger entries and balances). Transfers move money between accounts, but there is no deposit endpoint yet, so accounts created through the API have a balance of zero.
 
 ## Tech stack
 
@@ -18,6 +18,7 @@ A small Pix-style payment back end built with C# and .NET 10 around a ledger: ac
 | `POST` | `/accounts` | Create an account | `400`, `409` |
 | `GET` | `/accounts/{id}` | Get an account | `404` |
 | `GET` | `/accounts/{id}/balance` | Get the current balance | `404` |
+| `POST` | `/transfer` | Transfer between accounts (requires an `Idempotency-Key` header) | `400`, `404`, `409`, `422` |
 
 ```http
 POST /accounts
