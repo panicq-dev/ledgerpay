@@ -12,48 +12,28 @@ public class TransferService
         _transferRepository = transferRepository;
     }
 
-    // Criação do objeto transferência
-    public async Task<TransferResponse> Create(string idempotencyKey, TransferRequest request)
+    public async Task<TransferResult> CreateAsync(string idempotencyKey, TransferRequest request, CancellationToken ct)
     {
-        var existingTransfer = await _transferRepository.GetByIdempotencyKeyAsync(idempotencyKey);
-        
-        // Não existe uma chave de idempotência igual.
-        if (existingTransfer is null) 
-        {
-            var transfer = new Transfer(
-                idempotencyKey: idempotencyKey,
-                amount: request.Amount,
-                fromAccountId:  request.FromAccountId,
-                toAccountId:  request.ToAccountId
-            );
-            await _transferRepository.AddAndSaveAsync(transfer);
+        // O construtor valida os dados e faz o Trim da chave.
+        var transfer = new Transfer(
+            idempotencyKey: idempotencyKey,
+            fromAccountId: request.FromAccountId,
+            toAccountId: request.ToAccountId,
+            amount: request.Amount);
 
-            var transferResponse = new TransferResponse()
-            {
-                Id = transfer.Id,
-                Amount = transfer.Amount,
-                FromAccountId = transfer.FromAccountId,
-                ToAccountId = transfer.ToAccountId,
-                CreatedAt = transfer.CreatedAt
-            };
-            
-            return transferResponse;
-        }
-        
-        // Existe uma chave de idempotência igual.
-        return new TransferResponse()
+        var existing = await _transferRepository.GetByIdempotencyKeyAsync(transfer.IdempotencyKey!, ct);
+
+        if (existing is null)
         {
-            Id = existingTransfer.Id,
-            Amount = existingTransfer.Amount,
-            FromAccountId = existingTransfer.FromAccountId,
-            ToAccountId = existingTransfer.ToAccountId,
-            CreatedAt = existingTransfer.CreatedAt
-        };
-    }
-    
-    public async Task Process(string idempotencyKey, TransferRequest request)
-    {
-        var transfer = await Create(idempotencyKey, request);
-        
+            var result = await _transferRepository.ExecuteAsync(transfer, ct);
+            if (result != TransferResult.DuplicateKey) return result;
+
+            // Outra requisição gravou a mesma chave antes: compara com o que ela gravou.
+            existing = (await _transferRepository.GetByIdempotencyKeyAsync(transfer.IdempotencyKey!, ct))!;
+        }
+
+        return existing.Matches(request.FromAccountId, request.ToAccountId, request.Amount)
+            ? TransferResult.Created
+            : TransferResult.KeyConflict;
     }
 }
