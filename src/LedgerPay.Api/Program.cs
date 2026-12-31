@@ -8,6 +8,7 @@ var connectionString = builder.Configuration.GetConnectionString("LedgerPay")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<TransferService>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen();
