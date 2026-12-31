@@ -7,6 +7,7 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+    public DbSet<Transfer> Transfers => Set<Transfer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -15,6 +16,15 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
             account.Property(a => a.HolderName).HasMaxLength(Account.HolderNameMaxLength);
             account.Property(a => a.Document).HasMaxLength(11).IsFixedLength();
             account.HasIndex(a => a.Document).IsUnique();
+        });
+
+        modelBuilder.Entity<Transfer>(transfer =>
+        {
+            transfer.Property(t => t.IdempotencyKey).HasMaxLength(100);
+            transfer.HasIndex(t => t.IdempotencyKey).IsUnique();
+            transfer.Property(t => t.Amount).HasPrecision(18, 2);
+            transfer.HasOne<Account>().WithMany().HasForeignKey(t => t.FromAccountId).OnDelete(DeleteBehavior.Restrict);
+            transfer.HasOne<Account>().WithMany().HasForeignKey(t => t.ToAccountId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<LedgerEntry>(entry =>
