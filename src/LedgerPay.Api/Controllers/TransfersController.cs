@@ -18,7 +18,7 @@ public class TransfersController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Transfer([FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, TransferRequest request,
+    public async Task<IActionResult> Transfer([FromHeader(Name = "Idempotency-Key")] string idempotencyKey, TransferRequest request,
         CancellationToken cancellationToken)
     {
         _transfer.Process(idempotencyKey, request);

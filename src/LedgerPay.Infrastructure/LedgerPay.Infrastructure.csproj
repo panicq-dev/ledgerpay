@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UserSecretsId>34fc9081-9ba6-4dc6-9f31-6fc6323c9bb9</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\LedgerPay.Application\LedgerPay.Application.csproj" />
   </ItemGroup>
