@@ -100,7 +100,6 @@ namespace LedgerPay.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("IdempotencyKey")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
