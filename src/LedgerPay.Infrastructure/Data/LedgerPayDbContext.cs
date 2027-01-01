@@ -43,6 +43,7 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
             entry.Property(e => e.Type).HasConversion<string>().HasMaxLength(6);
             entry.Property(e => e.Amount).HasPrecision(18, 2);
             entry.HasOne<Account>().WithMany().HasForeignKey(e => e.AccountId).OnDelete(DeleteBehavior.Restrict);
+            entry.HasOne<Transfer>().WithMany().HasForeignKey(e => e.TransferId).OnDelete(DeleteBehavior.Restrict);
             entry.ToTable(table =>
             {
                 table.HasCheckConstraint("CK_LedgerEntries_Amount_Positive", "\"Amount\" > 0");

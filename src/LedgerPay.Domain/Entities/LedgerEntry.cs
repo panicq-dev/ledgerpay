@@ -8,10 +8,12 @@ public class LedgerEntry
     public EntryType Type { get; private set; }
     public decimal Amount { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    /// <summary>The transfer that created this entry; null for deposits.</summary>
+    public Guid? TransferId { get; private set; }
 
     private LedgerEntry() { }
 
-    public LedgerEntry(Guid accountId, EntryType type, decimal amount)
+    public LedgerEntry(Guid accountId, EntryType type, decimal amount, Guid? transferId = null)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(accountId, Guid.Empty);
         if (!Enum.IsDefined(type))
@@ -25,5 +27,6 @@ public class LedgerEntry
         Type = type;
         Amount = amount;
         CreatedAt = DateTimeOffset.UtcNow;
+        TransferId = transferId;
     }
 }

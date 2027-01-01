@@ -22,6 +22,28 @@ public class TransfersApiTests(ApiFixture api)
 
         Assert.Equal(60m, await Balance(from));
         Assert.Equal(40m, await Balance(to));
+
+        // One debit and one credit, both pointing to the single transfer.
+        await using var db = api.CreateDbContext();
+        var transfer = await db.Transfers.SingleAsync(t => t.IdempotencyKey == key, Token);
+        var entries = await db.LedgerEntries.Where(e => e.TransferId == transfer.Id).ToListAsync(Token);
+        Assert.Equal(2, entries.Count);
+        Assert.Contains(entries, e => e.AccountId == from && e.Type == EntryType.Debit && e.Amount == 40m);
+        Assert.Contains(entries, e => e.AccountId == to && e.Type == EntryType.Credit && e.Amount == 40m);
+    }
+
+    [Fact]
+    public async Task Simultaneous_transfers_in_opposite_directions_all_succeed()
+    {
+        var client = api.CreateClient();
+        var (first, second) = (await AddAccount(100m), await AddAccount(100m));
+
+        var statuses = await Task.WhenAll(Enumerable.Range(0, 20).Select(i =>
+            Send(client, Guid.NewGuid().ToString(), i % 2 == 0 ? first : second, i % 2 == 0 ? second : first, 10m)));
+
+        Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
+        Assert.Equal(100m, await Balance(first));
+        Assert.Equal(100m, await Balance(second));
     }
 
     [Fact]
@@ -60,6 +82,23 @@ public class TransfersApiTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, await Send(client, Guid.NewGuid().ToString(), from, Guid.NewGuid(), 1m));
         Assert.Equal(HttpStatusCode.BadRequest, await Send(client, Guid.NewGuid().ToString(), from, Guid.NewGuid(), -1m));
         Assert.Equal(100m, await Balance(from));
+    }
+
+    [Fact]
+    public async Task Inactive_account_cannot_send_or_receive()
+    {
+        var client = api.CreateClient();
+        var (active, inactive) = (await AddAccount(100m), await AddAccount(100m));
+        await using (var db = api.CreateDbContext())
+        {
+            (await db.Accounts.SingleAsync(a => a.Id == inactive, Token)).Deactivate();
+            await db.SaveChangesAsync(Token);
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, await Send(client, Guid.NewGuid().ToString(), active, inactive, 1m));
+        Assert.Equal(HttpStatusCode.Conflict, await Send(client, Guid.NewGuid().ToString(), inactive, active, 1m));
+        Assert.Equal(100m, await Balance(active));
+        Assert.Equal(100m, await Balance(inactive));
     }
 
     private static async Task<HttpStatusCode> Send(HttpClient client, string key, Guid from, Guid to, decimal amount)

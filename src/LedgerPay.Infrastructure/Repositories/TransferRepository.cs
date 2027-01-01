@@ -60,8 +60,8 @@ internal class TransferRepository : ITransferRepository
         
         _db.Transfers.Add(transfer);
         _db.LedgerEntries.AddRange(
-            new LedgerEntry(transfer.FromAccountId, EntryType.Debit, transfer.Amount),
-            new LedgerEntry(transfer.ToAccountId, EntryType.Credit, transfer.Amount));
+            new LedgerEntry(transfer.FromAccountId, EntryType.Debit, transfer.Amount, transfer.Id),
+            new LedgerEntry(transfer.ToAccountId, EntryType.Credit, transfer.Amount, transfer.Id));
 
          try
          {
