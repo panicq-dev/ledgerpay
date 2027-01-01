@@ -112,6 +112,7 @@ tests/
 - **A unique index prevents duplicate accounts.** Checking first and inserting later would let two simultaneous requests through.
 - **Money changes lock the account row.** Deposits and the sending side of transfers use `FOR NO KEY UPDATE`, so two requests cannot act on the same balance at once.
 - **Idempotency keys are unique in the database.** A retry gets the original result, and the same key with different data gets `409`.
+- **Both entries of a transfer carry its `TransferId`.** Each movement can be traced back to the operation that caused it.
 - **A deposit is a single credit.** The money comes from outside the ledger, so there is no account to debit.
 - **Repository interfaces keep EF Core out of the application layer.** There is no generic repository or mediator, because nothing here needs them.
 - **Integration tests use a real PostgreSQL.** Constraints and SQL translation are part of the behavior being tested, and an in-memory database would hide problems in both.
