@@ -2,7 +2,7 @@
 
 A small Pix-style payment back end built with C# and .NET 10 around a ledger: account balances are never stored, they are always calculated from debit and credit entries.
 
-> **Status:** the foundation is in place (accounts, ledger entries and balances). Transfers move money between accounts, but there is no deposit endpoint yet, so accounts created through the API have a balance of zero.
+> **Status:** the foundation is in place (accounts, ledger entries and balances). Deposits bring money in and transfers move it between accounts, both protected by idempotency keys.
 
 ## Tech stack
 
@@ -18,6 +18,7 @@ A small Pix-style payment back end built with C# and .NET 10 around a ledger: ac
 | `POST` | `/accounts` | Create an account | `400`, `409` |
 | `GET` | `/accounts/{id}` | Get an account | `404` |
 | `GET` | `/accounts/{id}/balance` | Get the current balance | `404` |
+| `POST` | `/deposits` | Add money to an account (requires an `Idempotency-Key` header) | `400`, `404`, `409` |
 | `POST` | `/transfer` | Transfer between accounts (requires an `Idempotency-Key` header) | `400`, `404`, `409`, `422` |
 
 ```http
@@ -31,6 +32,19 @@ Content-Type: application/json
 ```
 
 `document` must be a valid CPF (the Brazilian taxpayer number) and can only have one account. Responses mask it: `***.982.247-**`.
+
+```http
+POST /deposits
+Idempotency-Key: 7f9c2a1e
+Content-Type: application/json
+
+{
+  "accountId": "<account id>",
+  "amount": 100.00
+}
+```
+
+The first request returns `201` with the deposit and the resulting balance. Repeating it returns `200` with the same body. The limit is 1,000,000.00 per deposit.
 
 Errors use the [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) format.
 
@@ -82,10 +96,10 @@ dotnet test
 
 ```
 src/
-  LedgerPay.Domain          Accounts, ledger entries and their rules
-  LedgerPay.Application     Use cases, requests and responses
-  LedgerPay.Infrastructure  EF Core, PostgreSQL and migrations
-  LedgerPay.Api             HTTP endpoints, error handling and Swagger
+  LedgerPay.Domain          Entities and Validators (business rules)
+  LedgerPay.Application     Services, Repositories (interfaces), DTOs, Mappings and Validators
+  LedgerPay.Infrastructure  Data (DbContext), Repositories and Migrations
+  LedgerPay.Api             Controllers, error handling and Swagger
 tests/
   LedgerPay.Tests           Unit and integration tests
 ```
@@ -96,15 +110,18 @@ tests/
 - **Amounts are always positive.** The entry type says whether it is a debit or a credit. The domain checks this, and so does a database constraint.
 - **Money is `decimal` in C# and `numeric(18,2)` in PostgreSQL.** Both are exact, unlike floating-point types.
 - **A unique index prevents duplicate accounts.** Checking first and inserting later would let two simultaneous requests through.
-- **There is one repository interface.** It keeps EF Core out of the application layer. There is no generic repository or mediator, because nothing here needs them.
+- **Money changes lock the account row.** Deposits and the sending side of transfers use `FOR NO KEY UPDATE`, so two requests cannot act on the same balance at once.
+- **Idempotency keys are unique in the database.** A retry gets the original result, and the same key with different data gets `409`.
+- **A deposit is a single credit.** The money comes from outside the ledger, so there is no account to debit.
+- **Repository interfaces keep EF Core out of the application layer.** There is no generic repository or mediator, because nothing here needs them.
 - **Integration tests use a real PostgreSQL.** Constraints and SQL translation are part of the behavior being tested, and an in-memory database would hide problems in both.
 
 ## Roadmap
 
 - [x] Accounts, ledger entries and balances
-- [ ] Transfers, each one recorded as a debit and a credit
+- [x] Deposits and transfers
+- [x] Idempotency and concurrency control
 - [ ] Docker Compose and Testcontainers
-- [ ] Idempotency and concurrency control
 - [ ] Transactional outbox, Kafka, notifications and rule-based fraud checks
 - [ ] OpenTelemetry, load tests and CI with GitHub Actions
 - [ ] AWS deployment with Terraform
