@@ -7,6 +7,7 @@
     <ProjectReference Include="..\..\src\LedgerPay.Api\LedgerPay.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" Version="4.4.0-beta.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
