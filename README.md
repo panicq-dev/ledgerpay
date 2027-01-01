@@ -2,12 +2,13 @@
 
 A small Pix-style payment back end built with C# and .NET 10 around a ledger: account balances are never stored, they are always calculated from debit and credit entries.
 
-> **Status:** the foundation is in place (accounts, ledger entries and balances). Deposits bring money in and transfers move it between accounts, both protected by idempotency keys.
+> **Status:** the foundation is in place (accounts, ledger entries and balances). Deposits bring money in and transfers move it between accounts, both protected by idempotency keys. Every completed transfer is also published to Kafka through a transactional outbox. Nothing consumes those events yet.
 
 ## Tech stack
 
 - C# / .NET 10 and ASP.NET Core
 - Entity Framework Core and PostgreSQL
+- Apache Kafka (Confluent.Kafka), with Kafka UI, on Docker Compose
 - Swagger (Swashbuckle)
 - xUnit
 
@@ -48,9 +49,33 @@ The first request returns `201` with the deposit and the resulting balance. Repe
 
 Errors use the [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) format.
 
+## Events
+
+A transfer and its event are saved in the same database transaction, in the `OutboxMessages` table. A background service in the API reads the pending rows every 5 seconds, publishes them to the `transfer` topic and marks them as processed.
+
+```
+POST /transfer -> [ Transfers + LedgerEntries + OutboxMessages ] -> publisher -> Kafka topic "transfer"
+                          one transaction
+```
+
+The message key is the source account id. The value looks like this:
+
+```json
+{
+  "TransferId": "<transfer id>",
+  "FromAccountId": "<account id>",
+  "ToAccountId": "<account id>",
+  "Amount": 40.3
+}
+```
+
+The messages as seen in Kafka UI:
+
+![Two transfer events in Kafka UI](docs/kafka-ui.jpg)
+
 ## Running locally
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and a PostgreSQL server.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) a PostgreSQL server and [Docker](https://www.docker.com/products/docker-desktop/).
 
 1. Restore the local tools and build the solution:
 
@@ -71,13 +96,21 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) an
    dotnet ef database update --project src/LedgerPay.Infrastructure --startup-project src/LedgerPay.Api
    ```
 
-4. Start the API:
+4. Start Kafka and Kafka UI:
+
+   ```shell
+   docker compose up -d
+   ```
+
+5. Start the API:
 
    ```shell
    dotnet run --project src/LedgerPay.Api
    ```
 
-Swagger UI is at <http://localhost:5080/swagger>.
+Swagger UI is at <http://localhost:5080/swagger> and Kafka UI at <http://localhost:8080>. Both Kafka and its UI only accept connections from your computer.
+
+Kafka listens on `localhost:9092` (`Kafka:BootstrapServers` in `appsettings.json`). Use `docker compose stop` to turn it off: `docker compose down` removes the containers and the messages.
 
 ## Tests
 
@@ -98,7 +131,7 @@ dotnet test
 src/
   LedgerPay.Domain          Entities and Validators (business rules)
   LedgerPay.Application     Services, Repositories (interfaces), DTOs, Mappings and Validators
-  LedgerPay.Infrastructure  Data (DbContext), Repositories and Migrations
+  LedgerPay.Infrastructure  Data (DbContext), Repositories, Migrations and the outbox publisher
   LedgerPay.Api             Controllers, error handling and Swagger
 tests/
   LedgerPay.Tests           Unit and integration tests
@@ -114,6 +147,10 @@ tests/
 - **Idempotency keys are unique in the database.** A retry gets the original result, and the same key with different data gets `409`.
 - **Both entries of a transfer carry its `TransferId`.** Each movement can be traced back to the operation that caused it.
 - **A deposit is a single credit.** The money comes from outside the ledger, so there is no account to debit.
+- **The event is written with the money, not sent from the request.** Publishing straight to Kafka could lose the event, or announce a transfer that was rolled back. With the outbox, a transfer still works while Kafka is down and its event waits in the table.
+- **Delivery is at least once.** A message is marked as processed only after Kafka acknowledges it, so a crash in between publishes it again. Consumers must tolerate duplicates.
+- **The source account id is the message key.** Events from one account go to the same partition and keep their order.
+- **A single publisher is assumed.** With more than one API instance, each would publish the same pending rows.
 - **Repository interfaces keep EF Core out of the application layer.** There is no generic repository or mediator, because nothing here needs them.
 - **Integration tests use a real PostgreSQL.** Constraints and SQL translation are part of the behavior being tested, and an in-memory database would hide problems in both.
 
@@ -122,8 +159,9 @@ tests/
 - [x] Accounts, ledger entries and balances
 - [x] Deposits and transfers
 - [x] Idempotency and concurrency control
-- [ ] Docker Compose and Testcontainers
-- [ ] Transactional outbox, Kafka, notifications and rule-based fraud checks
+- [x] Transactional outbox and Kafka publisher
+- [ ] Notifications and rule-based fraud checks (idempotent consumers)
+- [ ] API in Docker Compose and Testcontainers
 - [ ] OpenTelemetry, load tests and CI with GitHub Actions
 - [ ] AWS deployment with Terraform
 
