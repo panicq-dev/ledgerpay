@@ -9,6 +9,7 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<Transfer> Transfers => Set<Transfer>();
     public DbSet<Deposit> Deposits => Set<Deposit>();
+    public DbSet <OutboxMessages> OutboxMessages => Set<OutboxMessages>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +50,13 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
                 table.HasCheckConstraint("CK_LedgerEntries_Amount_Positive", "\"Amount\" > 0");
                 table.HasCheckConstraint("CK_LedgerEntries_Type", "\"Type\" IN ('Debit', 'Credit')");
             });
+        });
+        
+        modelBuilder.Entity<OutboxMessages>(message =>
+        {
+            message.Property(m => m.Sequence).UseIdentityByDefaultColumn();
+            message.Property(m => m.Payload).HasColumnType("jsonb");
+            message.HasIndex(m => m.Sequence).HasFilter("\"ProcessedAt\" IS NULL");
         });
     }
 }
