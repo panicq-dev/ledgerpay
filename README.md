@@ -177,6 +177,3 @@ Each completed transfer produces one event on the `transfer` topic, keyed by the
 - [ ] API in Docker Compose and Testcontainers
 - [ ] OpenTelemetry, load tests and CI with GitHub Actions
 - [ ] AWS deployment with Terraform
-
-> [!WARNING]
-> There is no authentication yet. Do not expose this API publicly.
