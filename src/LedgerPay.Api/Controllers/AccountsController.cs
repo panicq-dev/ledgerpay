@@ -5,7 +5,7 @@ namespace LedgerPay.Api.Controllers;
 
 [ApiController]
 [Route("accounts")]
-public class AccountsController(AccountService accounts) : ControllerBase
+public class AccountsController(IAccountService accounts) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<AccountResponse>(StatusCodes.Status201Created, "application/json")]

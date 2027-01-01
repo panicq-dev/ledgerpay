@@ -8,6 +8,7 @@ public class Account
     public string HolderName { get; private set; } = null!;
     public string Document { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
+    public bool IsActive { get; private set; } = true;
 
     private Account() { }
 
@@ -23,4 +24,7 @@ public class Account
         Document = Cpf.Normalize(document);
         CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    /// <summary>An inactive account cannot send or receive money.</summary>
+    public void Deactivate() => IsActive = false;
 }

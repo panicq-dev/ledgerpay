@@ -10,5 +10,6 @@ public static class DependencyInjection
         services
             .AddDbContext<LedgerPayDbContext>(options => options.UseNpgsql(connectionString))
             .AddScoped<IAccountRepository, AccountRepository>()
-            .AddScoped<ITransferRepository, TransferRepository>();
+            .AddScoped<ITransferRepository, TransferRepository>()
+            .AddScoped<IDepositRepository, DepositRepository>();
 }

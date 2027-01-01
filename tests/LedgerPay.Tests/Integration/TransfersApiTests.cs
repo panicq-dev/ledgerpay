@@ -92,7 +92,7 @@ public class TransfersApiTests(ApiFixture api)
             .SumAsync(entry => entry.Type == EntryType.Credit ? entry.Amount : -entry.Amount, Token);
     }
 
-    private static string NewCpf()
+    internal static string NewCpf()
     {
         var cpf = Random.Shared.Next(100_000_000, 999_999_999).ToString();
         for (var length = 9; length < 11; length++)

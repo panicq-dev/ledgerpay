@@ -2,9 +2,8 @@ using LedgerPay.Domain;
 
 namespace LedgerPay.Application;
 
-public class AccountService(IAccountRepository accounts)
+internal class AccountService(IAccountRepository accounts) : IAccountService
 {
-    /// <summary>Returns null when the document already has an account.</summary>
     public async Task<AccountResponse?> CreateAsync(CreateAccountRequest request, CancellationToken cancellationToken)
     {
         var account = new Account(request.HolderName, request.Document);

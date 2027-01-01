@@ -2,7 +2,7 @@ using LedgerPay.Domain;
 
 namespace LedgerPay.Application;
 
-public class TransferService
+internal class TransferService : ITransferService
 {
     
     private readonly ITransferRepository _transferRepository;

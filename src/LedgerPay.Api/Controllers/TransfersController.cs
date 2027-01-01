@@ -9,9 +9,9 @@ namespace LedgerPay.Api.Controllers;
 [Route("transfer")]
 public class TransfersController : ControllerBase
 {
-    private TransferService _transfer;
+    private readonly ITransferService _transfer;
 
-    public TransfersController(TransferService transfer)
+    public TransfersController(ITransferService transfer)
     {
         _transfer = transfer;
     }
@@ -35,6 +35,7 @@ public class TransfersController : ControllerBase
         {
             TransferResult.Created => Ok(),
             TransferResult.AccountNotFound => Problem(statusCode: StatusCodes.Status404NotFound, detail: "Account not found."),
+            TransferResult.AccountInactive => Problem(statusCode: StatusCodes.Status409Conflict, detail: "Account is inactive."),
             TransferResult.InsufficientFunds => Problem(statusCode: StatusCodes.Status422UnprocessableEntity, detail: "Insufficient funds."),
             TransferResult.KeyConflict => Problem(statusCode: StatusCodes.Status409Conflict, detail: "This idempotency key was used with different data."),
             _ => throw new InvalidOperationException($"Unexpected transfer result: {result}.")

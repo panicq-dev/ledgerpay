@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace LedgerPay.Infrastructure;
 
-public class AccountRepository(LedgerPayDbContext db) : IAccountRepository
+internal class AccountRepository(LedgerPayDbContext db) : IAccountRepository
 {
     public async Task<bool> TryAddAsync(Account account, CancellationToken cancellationToken)
     {

@@ -7,8 +7,7 @@ var connectionString = builder.Configuration.GetConnectionString("LedgerPay")
     ?? throw new InvalidOperationException("Connection string 'LedgerPay' is not configured. See the README.");
 
 builder.Services.AddInfrastructure(connectionString);
-builder.Services.AddScoped<AccountService>();
-builder.Services.AddScoped<TransferService>();
+builder.Services.AddApplication();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen();

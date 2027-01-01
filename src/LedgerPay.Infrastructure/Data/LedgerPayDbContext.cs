@@ -8,6 +8,7 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<Transfer> Transfers => Set<Transfer>();
+    public DbSet<Deposit> Deposits => Set<Deposit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,16 @@ public class LedgerPayDbContext(DbContextOptions<LedgerPayDbContext> options) : 
             transfer.Property(t => t.Amount).HasPrecision(18, 2);
             transfer.HasOne<Account>().WithMany().HasForeignKey(t => t.FromAccountId).OnDelete(DeleteBehavior.Restrict);
             transfer.HasOne<Account>().WithMany().HasForeignKey(t => t.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Deposit>(deposit =>
+        {
+            deposit.Property(d => d.IdempotencyKey).HasMaxLength(100);
+            deposit.HasIndex(d => d.IdempotencyKey).IsUnique();
+            deposit.Property(d => d.Amount).HasPrecision(18, 2);
+            deposit.Property(d => d.BalanceAfter).HasPrecision(18, 2);
+            deposit.HasOne<Account>().WithMany().HasForeignKey(d => d.AccountId).OnDelete(DeleteBehavior.Restrict);
+            deposit.HasOne<LedgerEntry>().WithOne().HasForeignKey<Deposit>(d => d.LedgerEntryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<LedgerEntry>(entry =>

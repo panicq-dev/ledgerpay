@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace LedgerPay.Infrastructure;
 
-public class TransferRepository : ITransferRepository
+internal class TransferRepository : ITransferRepository
 {
     private readonly LedgerPayDbContext _db;
     private readonly IAccountRepository _accountsRepository;
@@ -38,10 +38,18 @@ public class TransferRepository : ITransferRepository
         if (await _db.Transfers.AnyAsync(t => t.IdempotencyKey == transfer.IdempotencyKey, ct))
             return TransferResult.DuplicateKey;
         
-        // Tratando conta não encontrada.
-        if (from.Count == 0 || !await _db.Accounts.AnyAsync(a => a.Id == transfer.ToAccountId, ct))
+        // Tratando conta não encontrada ou inativa.
+        var toIsActive = await _db.Accounts
+            .Where(a => a.Id == transfer.ToAccountId)
+            .Select(a => (bool?)a.IsActive)
+            .SingleOrDefaultAsync(ct);
+
+        if (from.Count == 0 || toIsActive is null)
             return TransferResult.AccountNotFound;
-        
+
+        if (!from[0].IsActive || toIsActive == false)
+            return TransferResult.AccountInactive;
+
         // Verificando se há saldo suficiente.
         var balance = await _accountsRepository.GetBalanceAsync(transfer.FromAccountId, ct);
         if (balance < transfer.Amount)
